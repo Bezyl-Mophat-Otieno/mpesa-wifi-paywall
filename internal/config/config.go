@@ -77,12 +77,11 @@ func Load() (Config, error) {
 			MpesaCallbackURL:    requiredIf("MPESA_CALLBACK_URL", useMpesa),
 			MpesaCallBackSecret: requiredIf("MPESA_CALLBACK_SECRET", useMpesa),
 			MpesaBaseURL:        requiredIf("MPESA_BASE_URL", useMpesa),
-			MpesaCallbackSecret: requiredIf("MPESA_CALLBACK_SECRET", useMpesa)
 		},
 	}
 	if len(problems) > 0 {
-		return config, fmt.Errorf("missing required environment variables: %s", strings.Join(problems, ", "))
+		return cfg, fmt.Errorf("missing required environment variables: %s", strings.Join(problems, ", "))
 	}
-	return config, nil
+	return cfg, nil
 
 }

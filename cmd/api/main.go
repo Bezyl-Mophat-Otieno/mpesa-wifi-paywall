@@ -7,9 +7,9 @@ import (
 )
 
 func main() {
-	_, err := config.LoadConfig()
+	_, err := config.Load()
 	if err != nil {
 		log.Fatal(err.Error())
 	}
-	
+
 }
