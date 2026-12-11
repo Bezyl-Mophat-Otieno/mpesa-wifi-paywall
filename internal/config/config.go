@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -21,12 +22,20 @@ const (
 	ProviderFake  PaymentProvider = "fake"
 )
 
+type AppEnv string
+
+const (
+	EnvDev  AppEnv = "dev"
+	EnvTest AppEnv = "test"
+	EnvProd AppEnv = "prod"
+)
+
 type Config struct {
-	AppEnv          string
+	AppEnv          AppEnv
 	DatabaseURL     string
 	PaymentProvider PaymentProvider
 	GateDriver      GateDriver
-	MpesaConfig     MpesaConfig
+	Mpesa           MpesaConfig
 }
 
 type MpesaConfig struct {
@@ -40,11 +49,11 @@ type MpesaConfig struct {
 }
 
 func Load() (Config, error) {
-	var problems []string
+	var problems []error
 	required := func(key string) string {
 		v, ok := os.LookupEnv(key)
 		if !ok || strings.TrimSpace(v) == "" {
-			problems = append(problems, key)
+			problems = append(problems, fmt.Errorf("missing required environment variable: %s", key))
 		}
 		return v
 	}
@@ -55,8 +64,9 @@ func Load() (Config, error) {
 		}
 		return fallback
 	}
+	paymentProvider := PaymentProvider(optional("PAYMENT_PROVIDER", string(ProviderFake)))
 
-	useMpesa := optional("PAYMENT_PROVIDER", string(ProviderFake)) == string(ProviderMpesa)
+	useMpesa := string(paymentProvider) == string(ProviderMpesa)
 	requiredIf := func(key string, cond bool) string {
 		if cond {
 			return required(key)
@@ -66,21 +76,47 @@ func Load() (Config, error) {
 
 	cfg := Config{
 		DatabaseURL:     required("DATABASE_URL"),
-		AppEnv:          optional("APP_ENV", "dev"),
-		PaymentProvider: PaymentProvider(optional("PAYMENT_PROVIDER", string(ProviderFake))),
+		AppEnv:          AppEnv(optional("APP_ENV", string(EnvDev))),
+		PaymentProvider: paymentProvider,
 		GateDriver:      GateDriver(optional("GATE_DRIVER", string(DriverFake))),
-		MpesaConfig: MpesaConfig{
-			MpesaConsumerKey:    requiredIf("MPESA_CONSUMER_KEY", useMpesa),
-			MpesaConsumerSecret: requiredIf("MPESA_CONSUMER_SECRET", useMpesa),
-			MpesaShortCode:      requiredIf("MPESA_SHORTCODE", useMpesa),
-			MpesaPassKey:        requiredIf("MPESA_PASSKEY", useMpesa),
-			MpesaCallbackURL:    requiredIf("MPESA_CALLBACK_URL", useMpesa),
-			MpesaCallBackSecret: requiredIf("MPESA_CALLBACK_SECRET", useMpesa),
-			MpesaBaseURL:        requiredIf("MPESA_BASE_URL", useMpesa),
-		},
 	}
+
+	mpesaCfg := MpesaConfig{
+		MpesaConsumerKey:    requiredIf("MPESA_CONSUMER_KEY", useMpesa),
+		MpesaConsumerSecret: requiredIf("MPESA_CONSUMER_SECRET", useMpesa),
+		MpesaShortCode:      requiredIf("MPESA_SHORTCODE", useMpesa),
+		MpesaPassKey:        requiredIf("MPESA_PASSKEY", useMpesa),
+		MpesaCallbackURL:    requiredIf("MPESA_CALLBACK_URL", useMpesa),
+		MpesaCallBackSecret: requiredIf("MPESA_CALLBACK_SECRET", useMpesa),
+		MpesaBaseURL:        requiredIf("MPESA_BASE_URL", useMpesa),
+	}
+
+	switch cfg.PaymentProvider {
+	case ProviderFake:
+	case ProviderMpesa:
+		cfg.Mpesa = mpesaCfg
+	default:
+		problems = append(problems, fmt.Errorf("invalid payment provider: %s", cfg.PaymentProvider))
+	}
+
+	switch cfg.GateDriver {
+	case DriverFake:
+	case DriverMikrotik:
+	case DriverUbiquiti:
+	default:
+		problems = append(problems, fmt.Errorf("invalid gate driver: %s", cfg.GateDriver))
+	}
+
+	switch cfg.AppEnv {
+	case EnvDev:
+	case EnvTest:
+	case EnvProd:
+	default:
+		problems = append(problems, fmt.Errorf("invalid app environment: %s", cfg.AppEnv))
+	}
+
 	if len(problems) > 0 {
-		return cfg, fmt.Errorf("missing required environment variables: %s", strings.Join(problems, ", "))
+		return Config{}, fmt.Errorf("missing required environment variables: %s", errors.Join(problems...))
 	}
 	return cfg, nil
 
