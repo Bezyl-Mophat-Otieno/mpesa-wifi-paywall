@@ -1,0 +1,28 @@
+wifi-hotspot-management/
+├── cmd/
+│   ├── api/            # main: HTTP server (portal + API + M-Pesa callbacks)
+│   ├── worker/         # main: River workers (grant, reconcile, expire)
+│   └── sim/            # main: device simulator CLI
+├── internal/
+│   ├── config/         # env vars → Config struct
+│   ├── db/
+│   │   ├── queries/    # your hand-written .sql files (sqlc input)
+│   │   └── sqlc/       # generated Go code (never edit by hand)
+│   ├── payments/       # payment state machine, provider interface, fake provider
+│   ├── sessions/       # session rules: create, extend, expire
+│   ├── gate/           # Gate interface + fakegate (later: nftables, radius)
+│   ├── jobs/           # River job definitions + workers
+│   ├── portal/         # HTTP handlers for the captive portal
+│   │   └── web/
+│   │       ├── templates/   # html/template files
+│   │       └── static/      # htmx.min.js, CSS (self-hosted)
+│   └── httpx/          # shared middleware, error/JSON helpers
+├── migrations/         # goose SQL files: 00001_init.sql, ...
+├── docker-compose.yml  # Postgres for local dev
+├── sqlc.yaml
+├── Makefile            # shortcuts: make migrate, make sqlc, make run-api
+├── .env.example        # documents required env vars (commit this)
+├── .env                # your real values (gitignore this)
+├── .gitignore
+├── go.mod
+└── go.sum
