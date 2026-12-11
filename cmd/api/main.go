@@ -47,7 +47,6 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	defer stop()
-
 	go func() {
 		log.Println("Starting server on :8080")
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -55,6 +54,13 @@ func main() {
 		}
 	}()
 	<-ctx.Done()
-	log.Println("Shutting down server...")
+	log.Print("Shutting down server...")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Fatalf("shutdown: %s\n", err)
+		return
+	}
+	log.Println("Server gracefully stopped")
 }
