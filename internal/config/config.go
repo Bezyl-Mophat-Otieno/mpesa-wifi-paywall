@@ -36,6 +36,7 @@ type Config struct {
 	PaymentProvider PaymentProvider
 	GateDriver      GateDriver
 	Mpesa           MpesaConfig
+	HttpAddr        string
 }
 
 type MpesaConfig struct {
@@ -79,6 +80,7 @@ func Load() (Config, error) {
 		AppEnv:          AppEnv(optional("APP_ENV", string(EnvDev))),
 		PaymentProvider: paymentProvider,
 		GateDriver:      GateDriver(optional("GATE_DRIVER", string(DriverFake))),
+		HttpAddr:        optional("HTTP_ADDR", "127.0.0.1:8080"),
 	}
 
 	mpesaCfg := MpesaConfig{

@@ -25,7 +25,7 @@ func main() {
 	r.Use(middleware.Timeout(30 * time.Second))
 	_ = godotenv.Load()
 
-	_, err := config.Load()
+	cfg, err := config.Load()
 	if err != nil {
 		log.Fatal(err.Error())
 	}
@@ -36,7 +36,7 @@ func main() {
 	})
 
 	srv := &http.Server{
-		Addr:              ":8080",
+		Addr:              cfg.HttpAddr,
 		Handler:           r,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -48,7 +48,7 @@ func main() {
 
 	defer stop()
 	go func() {
-		log.Println("Starting server on :8080")
+		log.Println("Starting server on " + cfg.HttpAddr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("listen: %s\n", err)
 		}
